@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId;
+    }
+
+    match /passwordResets/{email} {
+      // Supports current client-side OTP flow from the login screen.
+      // NOTE: For production, move OTP verification to Cloud Functions.
+      allow create: if request.resource.data.email is string
+        && request.resource.data.email == email
+        && request.resource.data.otp is string
+        && request.resource.data.otp.size() == 6
+        && request.resource.data.expiresAt is timestamp;
+
+      allow get: if resource.data.email is string
+        && resource.data.email == email;
+
+      allow delete: if resource.data.email is string
+        && resource.data.email == email;
+
+      allow list, update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
